@@ -2,8 +2,6 @@ import asyncio
 from datetime import UTC, datetime
 from typing import Any
 
-from rich.console import Console
-
 from .config import settings
 from .interfaces import IGraphNodes
 from .sandbox import SandboxRunner
@@ -13,8 +11,15 @@ from .services.jules_client import JulesClient
 from .services.llm_reviewer import LLMReviewer
 from .services.project import ProjectManager
 from .state import CycleState
-
-console = Console()
+from .utils import (
+    print_audit,
+    print_dim,
+    print_error,
+    print_highlight,
+    print_step,
+    print_success,
+    print_warning,
+)
 
 
 class CycleNodes(IGraphNodes):
@@ -33,13 +38,13 @@ class CycleNodes(IGraphNodes):
 
     async def architect_session_node(self, state: CycleState) -> dict[str, Any]:
         """Node for Architect Agent (Jules)."""
-        console.print("[bold blue]Starting Architect Session...[/bold blue]")
+        print_step("Starting Architect Session...")
 
         instruction = settings.get_template("ARCHITECT_INSTRUCTION.md").read_text()
 
         # Logic moved from CLI: requested_cycle_count is now the primary driver if present
         n = state.get("requested_cycle_count") or state.get("planned_cycle_count")
-        
+
         if n:
             instruction = instruction.replace("{{max_cycles}}", str(n))
             instruction += (
@@ -78,9 +83,9 @@ class CycleNodes(IGraphNodes):
             session_name = result["session_name"]
 
             # ── Critic Phase: Self-Reflection & Correction ──
-            console.print(
-                "[bold cyan]Initial Architecture PR created. "
-                "Invoking Critic Agent for self-reflection...[/bold cyan]"
+            print_highlight(
+                "Initial Architecture PR created. "
+                "Invoking Critic Agent for self-reflection..."
             )
             try:
                 critic_instruction = settings.get_template(
@@ -89,17 +94,15 @@ class CycleNodes(IGraphNodes):
                 session_url = self.jules._get_session_url(session_name)
                 await self.jules._send_message(session_url, critic_instruction)
 
-                console.print(
-                    "[dim]Waiting for Critic Agent to finish review and push fixes...[/dim]"
-                )
+                print_dim("Waiting for Critic Agent to finish review and push fixes...")
                 # Short sleep to allow state to transition from COMPLETED back to working
                 await asyncio.sleep(10)
 
                 # Wait for the second completion (post-criticism)
                 result = await self.jules.wait_for_completion(session_name)
             except Exception as e:
-                console.print(
-                    f"[yellow]Warning: Critic phase error, proceeding with initial PR: {e}[/yellow]"
+                print_warning(
+                    f"Warning: Critic phase error, proceeding with initial PR: {e}"
                 )
 
             if not result.get("pr_url"):
@@ -113,20 +116,18 @@ class CycleNodes(IGraphNodes):
 
             # Auto-Merge Architecture PR
             try:
-                console.print(
-                    f"[bold blue]Auto-merging Architecture PR #{pr_number}...[/bold blue]"
-                )
+                print_step(f"Auto-merging Architecture PR #{pr_number}...")
                 await self.git.merge_pr(pr_number)
-                console.print("[bold green]Architecture merged successfully![/bold green]")
+                print_success("Architecture merged successfully!")
 
                 # Prepare environment (fix perms, sync dependencies)
                 try:
                     await ProjectManager().prepare_environment()
                 except Exception as e:
-                    console.print(f"[yellow]Warning: Environment preparation issue: {e}[/yellow]")
+                    print_warning(f"Warning: Environment preparation issue: {e}")
 
             except Exception as e:
-                console.print(f"[bold red]Failed to auto-merge Architecture PR: {e}[/bold red]")
+                print_error(f"Failed to auto-merge Architecture PR: {e}")
                 # We don't fail the cycle here, but manual intervention will be needed
 
             return {
@@ -150,8 +151,8 @@ class CycleNodes(IGraphNodes):
 
         Returns result dict if successful, None if should create new session.
         """
-        console.print(
-            f"[bold yellow]Sending Audit Feedback to existing Jules session: {session_id}[/bold yellow]"
+        print_audit(
+            f"Sending Audit Feedback to existing Jules session: {session_id}"
         )
         try:
             feedback_template = str(settings.get_template("AUDIT_FEEDBACK_MESSAGE.md").read_text())
@@ -159,16 +160,14 @@ class CycleNodes(IGraphNodes):
             # Send message
             await self.jules._send_message(self.jules._get_session_url(session_id), feedback_msg)
             # Replace fixed sleep with smart polling for state transition
-            console.print(
-                "[dim]Waiting for Jules to process feedback (expecting IN_PROGRESS)...[/dim]"
-            )
+            print_dim("Waiting for Jules to process feedback (expecting IN_PROGRESS)...")
 
             # Poll for state change (up to 60s)
             state_transitioned = False
             for attempt in range(12):  # 12 * 5s = 60s
                 await asyncio.sleep(5)
                 current_state = await self.jules.get_session_state(session_id)
-                console.print(f"[dim]State check ({attempt + 1}/12): {current_state}[/dim]")
+                print_dim(f"State check ({attempt + 1}/12): {current_state}")
 
                 if current_state in {
                     "IN_PROGRESS",
@@ -179,18 +178,18 @@ class CycleNodes(IGraphNodes):
                     "PAUSED",
                 }:
                     state_transitioned = True
-                    console.print(
-                        "[green]Jules session is now active. Proceeding to monitor...[/green]"
+                    print_success(
+                        "Jules session is now active. Proceeding to monitor..."
                     )
                     break
                 if current_state == "FAILED":
-                    console.print("[red]Jules session failed during feedback wait.[/red]")
+                    print_error("Jules session failed during feedback wait.")
                     return None
 
             if not state_transitioned:
-                console.print(
-                    "[yellow]Warning: Jules session state did not change to IN_PROGRESS after 60s. "
-                    "Assuming message received but state lagging, or task finished very quickly.[/yellow]"
+                print_warning(
+                    "Warning: Jules session state did not change to IN_PROGRESS after 60s. "
+                    "Assuming message received but state lagging, or task finished very quickly."
                 )
 
             # Wait for Jules to process feedback and create new PR
@@ -201,14 +200,14 @@ class CycleNodes(IGraphNodes):
                 return {"status": "ready_for_audit", "pr_url": result.get("pr_url")}
 
             # If we get here, it means wait_for_completion returned but no success/PR
-            console.print(
-                "[yellow]Jules session finished without new PR. Creating new session...[/yellow]"
+            print_warning(
+                "Jules session finished without new PR. Creating new session..."
             )
             return None  # noqa: TRY300
 
         except Exception as e:
-            console.print(
-                f"[yellow]Failed to send feedback to existing session: {e}. Creating new session...[/yellow]"
+            print_warning(
+                f"Failed to send feedback to existing session: {e}. Creating new session..."
             )
         return None
 
