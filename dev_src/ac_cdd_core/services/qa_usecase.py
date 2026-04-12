@@ -23,7 +23,7 @@ class QaUseCase:
 
     def __init__(
         self, jules_client: JulesClient, git_manager: GitManager, llm_reviewer: LLMReviewer
-    ) -> None:
+    , state_manager: StateManager | None = None) -> None:
         self.jules = jules_client
         self.git = git_manager
         self.llm_reviewer = llm_reviewer
@@ -111,7 +111,7 @@ class QaUseCase:
                 files_to_send.append(str(py_file))
 
         try:
-            mgr = StateManager()
+            mgr = self.state_manager
             manifest = mgr.load_manifest()
 
             persistent_qa_id = manifest.qa_session_id if manifest else None

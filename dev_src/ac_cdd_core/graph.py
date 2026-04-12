@@ -21,7 +21,7 @@ class GraphBuilder:
         self.sandbox = SandboxRunner()
 
         # Use jules from services, fallback to direct instantiation if None
-        self.jules = services.jules if services.jules else JulesClient()
+        self.jules = services.jules or JulesClient()
 
         # Inject dependencies into CycleNodes
         self.nodes: IGraphNodes = CycleNodes(self.sandbox, self.jules)

@@ -6,7 +6,7 @@ from ac_cdd_core.graph import GraphBuilder
 from ac_cdd_core.state import CycleState
 
 
-@pytest.mark.asyncio()
+@pytest.mark.asyncio
 async def test_audit_rejection_loop() -> None:
     """
     Test that the audit loop functions correctly when changes are requested.

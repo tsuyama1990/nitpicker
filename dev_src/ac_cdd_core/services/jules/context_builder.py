@@ -7,7 +7,8 @@ from ac_cdd_core.utils import logger
 
 
 class JulesContextBuilder:
-    def __init__(self, git: GitManager) -> None:
+    def __init__(self, git: GitManager, state_manager: StateManager | None = None) -> None:
+        self.state_manager = state_manager or StateManager()
         self.git = git
 
     def construct_run_prompt(
@@ -100,7 +101,7 @@ class JulesContextBuilder:
 
         try:
             # 1. Get current cycle information from session manifest
-            mgr = StateManager()
+            mgr = self.state_manager
             manifest = mgr.load_manifest()
 
             # Find current active cycle (in_progress) or fallback to last cycle if needed

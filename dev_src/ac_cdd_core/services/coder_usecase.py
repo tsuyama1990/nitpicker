@@ -32,7 +32,8 @@ class CoderUseCase:
     Encapsulates the logic and interactions with the Coder AI (Jules).
     """
 
-    def __init__(self, jules_client: JulesClient) -> None:
+    def __init__(self, jules_client: JulesClient, state_manager: StateManager | None = None) -> None:
+        self.state_manager = state_manager or StateManager()
         self.jules = jules_client
 
     # ------------------------------------------------------------------ #
@@ -46,7 +47,7 @@ class CoderUseCase:
         current_phase = state.current_phase
         phase_label = "REFACTORING" if current_phase == WorkPhase.REFACTORING else "CODER"
 
-        mgr = StateManager()
+        mgr = self.state_manager
         cycle_manifest = mgr.get_cycle(cycle_id)
 
         jules_session_name: str | None = None

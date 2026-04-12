@@ -21,7 +21,7 @@ class AuditorUseCase:
 
     def __init__(
         self, jules_client: JulesClient, git_manager: GitManager, llm_reviewer: LLMReviewer
-    ) -> None:
+    , state_manager: StateManager | None = None) -> None:
         self.jules = jules_client
         self.git = git_manager
         self.llm_reviewer = llm_reviewer
@@ -139,7 +139,7 @@ class AuditorUseCase:
 
                         jules_session_id = state.jules_session_name
                         if not jules_session_id:
-                            mgr = StateManager()
+                            mgr = self.state_manager
                             cycle_manifest = mgr.get_cycle(state.cycle_id)
                             if cycle_manifest:
                                 jules_session_id = cycle_manifest.jules_session_id

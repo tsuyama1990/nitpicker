@@ -16,7 +16,8 @@ class AgentProtocol(Protocol):
 
 
 class JulesInquiryHandler:
-    def __init__(self, manager_agent: AgentProtocol, context_builder: Any, client_ref: Any) -> None:
+    def __init__(self, manager_agent: AgentProtocol, context_builder: Any, client_ref: Any, state_manager: StateManager | None = None) -> None:
+        self.state_manager = state_manager or StateManager()
         self.manager_agent = manager_agent
         self.context_builder = context_builder
         self.client_ref = client_ref
@@ -139,7 +140,7 @@ class JulesInquiryHandler:
 
     async def build_plan_review_context(self, plan: dict[str, Any]) -> str:
         """Builds context for plan review including specs and plan content."""
-        mgr = StateManager()
+        mgr = self.state_manager
         manifest = mgr.load_manifest()
 
         current_cycle_id = None

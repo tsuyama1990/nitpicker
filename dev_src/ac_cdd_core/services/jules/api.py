@@ -4,6 +4,15 @@ import urllib.error
 import urllib.request
 from pathlib import Path
 from typing import Any
+from tenacity import (
+    retry,
+    stop_after_attempt,
+    wait_exponential,
+    retry_if_exception_type,
+    before_sleep_log,
+)
+import logging
+
 
 from ac_cdd_core.config import settings
 from ac_cdd_core.utils import logger
@@ -11,6 +20,9 @@ from dotenv import load_dotenv
 
 
 class JulesApiError(Exception):
+    pass
+
+class JulesApiRetryableError(JulesApiError):
     pass
 
 
@@ -63,6 +75,13 @@ class JulesApiClient:
         )
         raise ValueError(msg)
 
+    @retry(
+        stop=stop_after_attempt(5),
+        wait=wait_exponential(multiplier=1, min=2, max=30),
+        retry=retry_if_exception_type(JulesApiRetryableError),
+        before_sleep=before_sleep_log(logger, logging.WARNING),
+        reraise=True,
+    )
     def _request(
         self, method: str, endpoint: str, data: dict[str, Any] | None = None
     ) -> dict[str, Any]:
@@ -84,6 +103,8 @@ class JulesApiClient:
             err_msg = e.read().decode("utf-8")
             logger.error(f"Jules API Error {e.code}: {err_msg}")
             emsg = f"API request failed: {e.code} {err_msg}"
+            if e.code in (429, 502, 503, 504):
+                raise JulesApiRetryableError(emsg) from e
             raise JulesApiError(emsg) from e
         except Exception as e:
             logger.error(f"Network Error: {e}")
