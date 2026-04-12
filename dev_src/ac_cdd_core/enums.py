@@ -1,7 +1,7 @@
-from enum import Enum
+from enum import StrEnum
 
 
-class WorkPhase(str, Enum):
+class WorkPhase(StrEnum):
     INIT = "init"
     ARCHITECT = "architect"
     ARCHITECT_DONE = "architect_done"
@@ -10,7 +10,7 @@ class WorkPhase(str, Enum):
     QA = "qa"
 
 
-class FlowStatus(str, Enum):
+class FlowStatus(StrEnum):
     # Common
     START = "start"
     FAILED = "failed"

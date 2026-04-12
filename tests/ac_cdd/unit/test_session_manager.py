@@ -5,9 +5,9 @@ from ac_cdd_core.domain_models import ProjectManifest
 from ac_cdd_core.session_manager import SessionManager
 
 
-@pytest.mark.asyncio()
+@pytest.mark.asyncio
 class TestSessionManager:
-    @pytest.fixture()
+    @pytest.fixture
     def manager(self) -> SessionManager:
         return SessionManager()
 

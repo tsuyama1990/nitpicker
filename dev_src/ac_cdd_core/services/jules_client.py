@@ -1,8 +1,17 @@
 import asyncio
+import logging
 import os
 import sys
 import unittest.mock
 from typing import Any
+
+from tenacity import (
+    before_sleep_log,
+    retry,
+    retry_if_exception_type,
+    stop_after_attempt,
+    wait_exponential,
+)
 
 try:
     import select
@@ -49,13 +58,13 @@ class JulesClient:
     Client for interacting with the Google Cloud Code Agents API (Jules API).
     """
 
-    def __init__(self) -> None:
+    def __init__(self, git: GitManager | None = None) -> None:
         self.project_id = settings.GCP_PROJECT_ID
         self.base_url = "https://jules.googleapis.com/v1alpha"
         self.timeout = settings.jules.timeout_seconds
         self.poll_interval = settings.jules.polling_interval_seconds
         self.console = Console()
-        self.git = GitManager()
+        self.git = git or GitManager()
 
         try:
             self.credentials, self.project_id_from_auth = google.auth.default()  # type: ignore[no-untyped-call]
@@ -92,6 +101,20 @@ class JulesClient:
     async def list_activities(self, session_id_path: str) -> list[dict[str, Any]]:
         """Delegates activity listing to the API Client (async, non-blocking)."""
         return await self.api_client.list_activities_async(session_id_path)
+
+    @retry(
+        stop=stop_after_attempt(5),
+        wait=wait_exponential(multiplier=1, min=2, max=30),
+        retry=retry_if_exception_type((httpx.HTTPStatusError, httpx.RequestError)),
+        before_sleep=before_sleep_log(logger, logging.WARNING),
+        reraise=True,
+    )
+    async def _async_request(self, method: str, url: str, **kwargs) -> httpx.Response:
+        async with httpx.AsyncClient() as client:
+            resp = await client.request(method, url, headers=self._get_headers(), **kwargs)
+            if resp.status_code in (429, 502, 503, 504):
+                resp.raise_for_status()  # this raises HTTPStatusError, which triggers retry
+            return resp
 
     def _get_headers(self) -> dict[str, str]:
         # Reuse headers from api_client + auth if needed
@@ -548,19 +571,18 @@ class JulesClient:
         url = f"{session_url}:sendMessage"
         payload = {"prompt": content}
 
-        async with httpx.AsyncClient() as client:
-            try:
-                resp = await client.post(url, json=payload, headers=self._get_headers())
-                if resp.status_code == httpx.codes.OK:
-                    self.console.print("[dim]Message sent.[/dim]")
-                    logger.info(f"DEBUG: Message sent successfully to {url}")
-                else:
-                    self.console.print(
-                        f"[bold red]Failed to send message: {resp.status_code}[/bold red]"
-                    )
-                    logger.error(f"SendMessage failed: {resp.text}")
-            except Exception as e:
-                logger.error(f"SendMessage error: {e}")
+        try:
+            resp = await self._async_request("POST", url, json=payload)
+            if resp.status_code == httpx.codes.OK:
+                self.console.print("[dim]Message sent.[/dim]")
+                logger.info(f"DEBUG: Message sent successfully to {url}")
+            else:
+                self.console.print(
+                    f"[bold red]Failed to send message: {resp.status_code}[/bold red]"
+                )
+                logger.error(f"SendMessage failed: {resp.text}")
+        except Exception as e:
+            logger.error(f"SendMessage error: {e}")
 
     async def get_latest_plan(self, session_id: str) -> dict[str, Any] | None:
         """Fetches the latest 'planGenerated' activity."""

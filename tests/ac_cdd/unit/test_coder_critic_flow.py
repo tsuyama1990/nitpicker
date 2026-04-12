@@ -7,9 +7,9 @@ from ac_cdd_core.services.coder_usecase import CoderUseCase
 from ac_cdd_core.state import CycleState
 
 
-@pytest.mark.asyncio()
+@pytest.mark.asyncio
 class TestCoderCriticFlow:
-    @pytest.fixture()
+    @pytest.fixture
     def mock_jules(self) -> MagicMock:
         jules = MagicMock()
         jules.wait_for_completion = AsyncMock(
@@ -26,12 +26,12 @@ class TestCoderCriticFlow:
         jules._send_message = AsyncMock()
         return jules
 
-    @pytest.fixture()
+    @pytest.fixture
     def mock_sm(self) -> MagicMock:
         with patch("ac_cdd_core.services.coder_usecase.StateManager") as mock:
             yield mock.return_value
 
-    @pytest.fixture()
+    @pytest.fixture
     def mock_settings(self) -> MagicMock:
         with patch("ac_cdd_core.services.coder_usecase.settings") as mock:
             mock.get_template.return_value.read_text.return_value = "Instruction {{cycle_id}}"

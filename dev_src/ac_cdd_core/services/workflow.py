@@ -11,7 +11,6 @@ from ac_cdd_core.services.audit_orchestrator import AuditOrchestrator
 from ac_cdd_core.services.git_ops import GitManager
 from ac_cdd_core.services.jules_client import JulesClient
 from ac_cdd_core.state import CycleState
-from ac_cdd_core.state_manager import StateManager
 from ac_cdd_core.utils import KeepAwake, logger
 from langchain_core.runnables import RunnableConfig
 from rich.console import Console
@@ -21,10 +20,10 @@ console = Console()
 
 
 class WorkflowService:
-    def __init__(self) -> None:
-        self.services = ServiceContainer.default()
+    def __init__(self, services: ServiceContainer | None = None) -> None:
+        self.services = services or ServiceContainer.default()
         self.builder = GraphBuilder(self.services)
-        self.git = GitManager()
+        self.git = self.services.git or GitManager()
 
     async def run_gen_cycles(
         self, cycles: int, project_session_id: str | None, auto_run: bool = False
@@ -61,7 +60,7 @@ class WorkflowService:
                 feature_branch = integration_branch
 
                 # Create Manifest with Cycles
-                mgr = StateManager()
+                mgr = self.services.state_manager
                 manifest = mgr.create_manifest(
                     session_id_val,
                     feature_branch=feature_branch,
@@ -114,7 +113,7 @@ class WorkflowService:
     async def _run_all_cycles(
         self, resume: bool, auto: bool, start_iter: int, project_session_id: str | None
     ) -> None:
-        mgr = StateManager()
+        mgr = self.services.state_manager
         manifest = mgr.load_manifest()
 
         if manifest:
@@ -149,7 +148,7 @@ class WorkflowService:
         project_session_id: str | None,
     ) -> None:
         # Check completion status before starting
-        mgr = StateManager()
+        mgr = self.services.state_manager
         manifest = mgr.load_manifest()
         if manifest:
             cycle = next((c for c in manifest.cycles if c.id == cycle_id), None)
@@ -166,7 +165,7 @@ class WorkflowService:
             if auto:
                 os.environ["AC_CDD_AUTO_APPROVE"] = "1"
 
-            mgr = StateManager()
+            mgr = self.services.state_manager
             manifest = mgr.load_manifest()
 
             # Fallback if manifest doesn't exist (shouldn't happen in proper flow)
@@ -347,7 +346,7 @@ class WorkflowService:
         console.rule("[bold cyan]Finalizing Development Session[/bold cyan]")
         ensure_api_key()
 
-        mgr = StateManager()
+        mgr = self.services.state_manager
         manifest = mgr.load_manifest()
 
         sid = project_session_id or (manifest.project_session_id if manifest else None)
@@ -464,7 +463,7 @@ class WorkflowService:
                 )
 
         # 3. Archive State (project_state.json)
-        state_mgr = StateManager()
+        state_mgr = self.services.state_manager
         if state_mgr.STATE_FILE.exists():
             shutil.copy2(str(state_mgr.STATE_FILE), str(phase_dir / "project_state.json"))
             state_mgr.STATE_FILE.unlink()

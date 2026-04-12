@@ -84,8 +84,7 @@ class CycleNodes(IGraphNodes):
 
             # ── Critic Phase: Self-Reflection & Correction ──
             print_highlight(
-                "Initial Architecture PR created. "
-                "Invoking Critic Agent for self-reflection..."
+                "Initial Architecture PR created. Invoking Critic Agent for self-reflection..."
             )
             try:
                 critic_instruction = settings.get_template(
@@ -101,9 +100,7 @@ class CycleNodes(IGraphNodes):
                 # Wait for the second completion (post-criticism)
                 result = await self.jules.wait_for_completion(session_name)
             except Exception as e:
-                print_warning(
-                    f"Warning: Critic phase error, proceeding with initial PR: {e}"
-                )
+                print_warning(f"Warning: Critic phase error, proceeding with initial PR: {e}")
 
             if not result.get("pr_url"):
                 return {
@@ -151,9 +148,7 @@ class CycleNodes(IGraphNodes):
 
         Returns result dict if successful, None if should create new session.
         """
-        print_audit(
-            f"Sending Audit Feedback to existing Jules session: {session_id}"
-        )
+        print_audit(f"Sending Audit Feedback to existing Jules session: {session_id}")
         try:
             feedback_template = str(settings.get_template("AUDIT_FEEDBACK_MESSAGE.md").read_text())
             feedback_msg = feedback_template.replace("{{feedback}}", feedback)
@@ -178,9 +173,7 @@ class CycleNodes(IGraphNodes):
                     "PAUSED",
                 }:
                     state_transitioned = True
-                    print_success(
-                        "Jules session is now active. Proceeding to monitor..."
-                    )
+                    print_success("Jules session is now active. Proceeding to monitor...")
                     break
                 if current_state == "FAILED":
                     print_error("Jules session failed during feedback wait.")
@@ -200,9 +193,7 @@ class CycleNodes(IGraphNodes):
                 return {"status": "ready_for_audit", "pr_url": result.get("pr_url")}
 
             # If we get here, it means wait_for_completion returned but no success/PR
-            print_warning(
-                "Jules session finished without new PR. Creating new session..."
-            )
+            print_warning("Jules session finished without new PR. Creating new session...")
             return None  # noqa: TRY300
 
         except Exception as e:
