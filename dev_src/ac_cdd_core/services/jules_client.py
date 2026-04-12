@@ -1,18 +1,17 @@
 import asyncio
+import logging
 import os
 import sys
 import unittest.mock
 from typing import Any
+
 from tenacity import (
+    before_sleep_log,
     retry,
+    retry_if_exception_type,
     stop_after_attempt,
     wait_exponential,
-    retry_if_exception_type,
-    before_sleep_log,
 )
-import logging
-from ac_cdd_core.services.jules.api import JulesApiRetryableError
-
 
 try:
     import select
@@ -114,7 +113,7 @@ class JulesClient:
         async with httpx.AsyncClient() as client:
             resp = await client.request(method, url, headers=self._get_headers(), **kwargs)
             if resp.status_code in (429, 502, 503, 504):
-                resp.raise_for_status() # this raises HTTPStatusError, which triggers retry
+                resp.raise_for_status()  # this raises HTTPStatusError, which triggers retry
             return resp
 
     def _get_headers(self) -> dict[str, str]:

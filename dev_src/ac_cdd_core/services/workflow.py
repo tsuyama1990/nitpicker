@@ -11,7 +11,6 @@ from ac_cdd_core.services.audit_orchestrator import AuditOrchestrator
 from ac_cdd_core.services.git_ops import GitManager
 from ac_cdd_core.services.jules_client import JulesClient
 from ac_cdd_core.state import CycleState
-from ac_cdd_core.state_manager import StateManager
 from ac_cdd_core.utils import KeepAwake, logger
 from langchain_core.runnables import RunnableConfig
 from rich.console import Console

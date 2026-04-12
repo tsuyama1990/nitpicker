@@ -42,7 +42,7 @@ class FakeJulesClient(JulesClient):
             # Raise an httpx.HTTPStatusError as expected for a 429
             req = httpx.Request(method, url)
             resp = httpx.Response(429, request=req)
-            resp.read() # just in case
+            resp.read()  # just in case
             resp.raise_for_status()
 
         # Success case

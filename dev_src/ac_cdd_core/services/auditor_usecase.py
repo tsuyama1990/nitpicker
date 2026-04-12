@@ -20,8 +20,12 @@ class AuditorUseCase:
     """
 
     def __init__(
-        self, jules_client: JulesClient, git_manager: GitManager, llm_reviewer: LLMReviewer
-    , state_manager: StateManager | None = None) -> None:
+        self,
+        jules_client: JulesClient,
+        git_manager: GitManager,
+        llm_reviewer: LLMReviewer,
+        state_manager: StateManager | None = None,
+    ) -> None:
         self.jules = jules_client
         self.git = git_manager
         self.llm_reviewer = llm_reviewer

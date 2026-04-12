@@ -43,9 +43,8 @@ async def test_happy_path_workflow(monkeypatch):
         project_session_id="sess-1",
         feature_branch="feature",
         integration_branch="main",
-        cycles=[cycle_manifest]
+        cycles=[cycle_manifest],
     )
-
 
     from ac_cdd_core.enums import FlowStatus
     from ac_cdd_core.state import CycleState
@@ -58,12 +57,16 @@ async def test_happy_path_workflow(monkeypatch):
 
     try:
         import sys
+
         monkeypatch.setattr(sys, "exit", lambda code: None)
-        await workflow.run_cycle("01", resume=False, auto=True, start_iter=1, project_session_id="sess-1")
+        await workflow.run_cycle(
+            "01", resume=False, auto=True, start_iter=1, project_session_id="sess-1"
+        )
     except Exception as e:
         pytest.fail(f"Workflow execution failed with exception: {e}")
 
     assert state_manager.manifest is not None
+
 
 @pytest.mark.gatekeeper
 @pytest.mark.asyncio
@@ -92,8 +95,10 @@ async def test_chaos_jules_retry(monkeypatch):
     # Wait, the tenacity decorator is evaluated at import time. We can't easily change the wait time here.
     # Instead, we can mock `asyncio.sleep` to be instant!
     original_sleep = asyncio.sleep
+
     async def fast_sleep(seconds, *args, **kwargs):
         return await original_sleep(0)
+
     monkeypatch.setattr(asyncio, "sleep", fast_sleep)
 
     # We need to mock tenacity's sleep too. Tenacity uses its own sleep or asyncio.sleep.
@@ -102,6 +107,7 @@ async def test_chaos_jules_retry(monkeypatch):
     resp = await jules._async_request("GET", "http://example.com")
     assert resp.status_code == 200
     assert call_count["count"] == 4
+
 
 @pytest.mark.gatekeeper
 @pytest.mark.asyncio
@@ -128,17 +134,22 @@ async def test_chaos_git_conflict(monkeypatch):
         project_session_id="sess-1",
         feature_branch="feature",
         integration_branch="main",
-        cycles=[cycle_manifest]
+        cycles=[cycle_manifest],
     )
 
     try:
         await workflow.finalize_session("sess-1")
     except Exception as e:
         # Expected to fail due to simulated conflict, but actually `finalize_session` handles some errors and calls sys.exit
-        assert "conflict" in str(e).lower() or "merge" in str(e).lower() or "simulated" in str(e).lower()  # noqa: PT017
+        assert (
+            "conflict" in str(e).lower()
+            or "merge" in str(e).lower()
+            or "simulated" in str(e).lower()
+        )
     except SystemExit:
         # It's acceptable for it to exit cleanly
         pass
+
 
 @pytest.mark.gatekeeper
 @pytest.mark.asyncio
@@ -173,7 +184,7 @@ async def test_resume_from_interrupted_state(monkeypatch):  # noqa: PLR0915
         project_session_id="sess-1",
         feature_branch="feature",
         integration_branch="main",
-        cycles=cycles
+        cycles=cycles,
     )
 
     # Phase 1: Execution and Disruption
@@ -189,14 +200,18 @@ async def test_resume_from_interrupted_state(monkeypatch):  # noqa: PLR0915
 
     # Python 3 catches `RuntimeError` and `_run_single_cycle` calls `sys.exit(1)`.
     import sys
+
     def mock_exit(code):
         raise SystemExit(code)
+
     monkeypatch.setattr(sys, "exit", mock_exit)
 
     interrupted = False
     for c in state_manager.manifest.cycles:
         try:
-            await workflow_1.run_cycle(c.id, resume=False, auto=True, start_iter=1, project_session_id="sess-1")
+            await workflow_1.run_cycle(
+                c.id, resume=False, auto=True, start_iter=1, project_session_id="sess-1"
+            )
         except SystemExit:
             interrupted = True
             break
@@ -212,12 +227,12 @@ async def test_resume_from_interrupted_state(monkeypatch):  # noqa: PLR0915
 
     # Phase 2: Resume
     runner.executed_cycles.clear()
-    runner.fail_on_cycle = None # Clear error
+    runner.fail_on_cycle = None  # Clear error
 
     container2 = ServiceContainer.default()
     container2.git = FakeGitManager()
     container2.jules = FakeJulesClient()
-    container2.state_manager = state_manager # Reusing the persistent state
+    container2.state_manager = state_manager  # Reusing the persistent state
     workflow_2 = WorkflowService(services=container2)
     monkeypatch.setattr(workflow_2.builder, "build_coder_graph", lambda: runner)
 
@@ -225,13 +240,19 @@ async def test_resume_from_interrupted_state(monkeypatch):  # noqa: PLR0915
         if c.status == "completed":
             continue
         try:
-            is_resume = (c.id == "02")
-            await workflow_2.run_cycle(c.id, resume=is_resume, auto=True, start_iter=1, project_session_id="sess-1")
+            is_resume = c.id == "02"
+            await workflow_2.run_cycle(
+                c.id, resume=is_resume, auto=True, start_iter=1, project_session_id="sess-1"
+            )
         except SystemExit:
             pytest.fail("Resume failed")
 
     final_manifest = state_manager.load_manifest()
-    assert all(c.status == "completed" for c in final_manifest.cycles), "All cycles should be completed"
+    assert all(c.status == "completed" for c in final_manifest.cycles), (
+        "All cycles should be completed"
+    )
 
     assert "01" not in runner.executed_cycles, "Cycle 01 should be skipped during resume"
-    assert runner.executed_cycles == ["02", "03", "04", "05"], "Cycles 02-05 should be executed sequentially"
+    assert runner.executed_cycles == ["02", "03", "04", "05"], (
+        "Cycles 02-05 should be executed sequentially"
+    )

@@ -1,26 +1,26 @@
 import json
+import logging
 import os
 import urllib.error
 import urllib.request
 from pathlib import Path
 from typing import Any
-from tenacity import (
-    retry,
-    stop_after_attempt,
-    wait_exponential,
-    retry_if_exception_type,
-    before_sleep_log,
-)
-import logging
-
 
 from ac_cdd_core.config import settings
 from ac_cdd_core.utils import logger
 from dotenv import load_dotenv
+from tenacity import (
+    before_sleep_log,
+    retry,
+    retry_if_exception_type,
+    stop_after_attempt,
+    wait_exponential,
+)
 
 
 class JulesApiError(Exception):
     pass
+
 
 class JulesApiRetryableError(JulesApiError):
     pass

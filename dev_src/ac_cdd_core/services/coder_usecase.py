@@ -32,7 +32,9 @@ class CoderUseCase:
     Encapsulates the logic and interactions with the Coder AI (Jules).
     """
 
-    def __init__(self, jules_client: JulesClient, state_manager: StateManager | None = None) -> None:
+    def __init__(
+        self, jules_client: JulesClient, state_manager: StateManager | None = None
+    ) -> None:
         self.state_manager = state_manager or StateManager()
         self.jules = jules_client
 

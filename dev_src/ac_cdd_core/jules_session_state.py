@@ -1,6 +1,6 @@
 """State model for Jules session management using LangGraph."""
 
-from enum import Enum, StrEnum
+from enum import StrEnum
 from typing import Annotated, Any
 
 from pydantic import BaseModel, Field

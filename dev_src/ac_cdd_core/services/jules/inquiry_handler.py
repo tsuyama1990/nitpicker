@@ -11,12 +11,17 @@ console = Console()
 
 
 class AgentProtocol(Protocol):
-    async def run(self, prompt: str) -> Any:
-        ...
+    async def run(self, prompt: str) -> Any: ...
 
 
 class JulesInquiryHandler:
-    def __init__(self, manager_agent: AgentProtocol, context_builder: Any, client_ref: Any, state_manager: StateManager | None = None) -> None:
+    def __init__(
+        self,
+        manager_agent: AgentProtocol,
+        context_builder: Any,
+        client_ref: Any,
+        state_manager: StateManager | None = None,
+    ) -> None:
         self.state_manager = state_manager or StateManager()
         self.manager_agent = manager_agent
         self.context_builder = context_builder
