@@ -8,7 +8,7 @@ import pytest
 from ac_cdd_core.config import Settings
 
 
-@pytest.fixture
+@pytest.fixture()
 def mock_env() -> Generator[None, None, None]:
     with patch.dict(
         os.environ,

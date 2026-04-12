@@ -5,9 +5,9 @@ from ac_cdd_core.domain_models import ProjectManifest
 from ac_cdd_core.services.workflow import WorkflowService
 
 
-@pytest.mark.asyncio
+@pytest.mark.asyncio()
 class TestEndToEndWorkflow:
-    @pytest.fixture
+    @pytest.fixture()
     def workflow(self) -> WorkflowService:
         # We need to ensure we patch dependencies that WorkflowService initializes
         with (

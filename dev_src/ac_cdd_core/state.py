@@ -102,4 +102,4 @@ class CycleState(BaseModel):
     # LangGraph injects arbitrary state keys during graph traversal (e.g. langgraph_node, langgraph_step).
     # extra="allow" is intentional here and must NOT be changed to "forbid".
     # validate_assignment=True ensures FlowStatus enum is enforced on status updates.
-    model_config = ConfigDict(extra="allow", validate_assignment=True)
+    model_config = ConfigDict(extra="allow", validate_assignment=True, frozen=True)
