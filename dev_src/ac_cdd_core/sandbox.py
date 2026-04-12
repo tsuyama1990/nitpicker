@@ -47,7 +47,7 @@ class SandboxRunner:
             timeout=settings.sandbox.timeout,
         )
 
-        self.sandbox.commands.run(f"mkdir -p {self.cwd}")
+        self.sandbox.commands.run(f"mkdir -p {shlex.quote(self.cwd)}")
         await self._sync_to_sandbox(self.sandbox)
 
         if settings.sandbox.install_cmd:
@@ -159,7 +159,8 @@ class SandboxRunner:
         sandbox.files.write(remote_tar_path, tar_buffer)
 
         sandbox.commands.run(
-            f"tar -xzf {remote_tar_path} -C {self.cwd}", timeout=settings.sandbox.timeout
+            f"tar -xzf {shlex.quote(remote_tar_path)} -C {shlex.quote(self.cwd)}",
+            timeout=settings.sandbox.timeout,
         )
         logger.info("Synced files to sandbox via tarball.")
         self._last_sync_hash = current_hash
