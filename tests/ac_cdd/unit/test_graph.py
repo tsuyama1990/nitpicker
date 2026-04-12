@@ -8,7 +8,7 @@ from ac_cdd_core.state import CycleState
 from langgraph.graph.state import CompiledStateGraph
 
 
-@pytest.fixture
+@pytest.fixture()
 def mock_sandbox() -> MagicMock:
     sandbox = MagicMock()
     # Mock run_command to return success tuple
@@ -16,7 +16,7 @@ def mock_sandbox() -> MagicMock:
     return sandbox
 
 
-@pytest.fixture
+@pytest.fixture()
 def mock_jules() -> MagicMock:
     client = MagicMock()
     # Mock methods used in graph nodes
@@ -34,7 +34,7 @@ def mock_jules() -> MagicMock:
     return client
 
 
-@pytest.fixture
+@pytest.fixture()
 def services(mock_sandbox: MagicMock, mock_jules: MagicMock) -> ServiceContainer:
     # GraphBuilder now expects a ServiceContainer, not raw clients.
     container = ServiceContainer.default()
@@ -44,27 +44,27 @@ def services(mock_sandbox: MagicMock, mock_jules: MagicMock) -> ServiceContainer
     return container
 
 
-@pytest.fixture
+@pytest.fixture()
 def graph_builder(services: ServiceContainer) -> GraphBuilder:
     # Updated GraphBuilder signature: (services)
     return GraphBuilder(services)
 
 
-@pytest.mark.asyncio
+@pytest.mark.asyncio()
 async def test_architect_graph_structure(graph_builder: GraphBuilder) -> None:
     """Test that architect graph is built correctly."""
     graph = graph_builder.build_architect_graph()
     assert isinstance(graph, CompiledStateGraph)
 
 
-@pytest.mark.asyncio
+@pytest.mark.asyncio()
 async def test_coder_graph_structure(graph_builder: GraphBuilder) -> None:
     """Test that coder graph is built correctly."""
     graph = graph_builder.build_coder_graph()
     assert isinstance(graph, CompiledStateGraph)
 
 
-@pytest.mark.asyncio
+@pytest.mark.asyncio()
 async def test_architect_graph_execution(services: ServiceContainer, mock_jules: MagicMock) -> None:
     """Test architect graph execution flow."""
     with patch("ac_cdd_core.graph_nodes.GitManager") as mock_git_cls:
@@ -90,7 +90,7 @@ async def test_architect_graph_execution(services: ServiceContainer, mock_jules:
     assert result["project_session_id"].startswith("architect-")
 
 
-@pytest.mark.asyncio
+@pytest.mark.asyncio()
 async def test_coder_graph_execution(services: ServiceContainer, mock_jules: MagicMock) -> None:
     """Test coder graph execution flow."""
     initial_state = CycleState(cycle_id="01", iteration_count=0)
