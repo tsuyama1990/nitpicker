@@ -42,7 +42,7 @@ class SessionManager:
     ) -> None:
         """Saves manifest to the orphan state branch."""
         try:
-            manifest.last_updated = datetime.now(UTC)
+            manifest = manifest.model_copy(update={"last_updated": datetime.now(UTC)})
             content = manifest.model_dump_json(indent=2)
             await self.git.save_state_file(self.STATE_FILE, content, commit_msg)
         except Exception as e:
@@ -85,26 +85,35 @@ class SessionManager:
             msg = "No active project manifest found."
             raise SessionValidationError(msg)
 
-        cycle = next((c for c in manifest.cycles if c.id == cycle_id), None)
+        cycle_index = -1
+        cycle = None
+        for i, c in enumerate(manifest.cycles):
+            if c.id == cycle_id:
+                cycle_index = i
+                cycle = c
+                break
+
         if not cycle:
             msg = f"Cycle {cycle_id} not found in manifest."
             raise SessionValidationError(msg)
 
-        updated = False
-        for key, value in kwargs.items():
-            if hasattr(cycle, key):
-                setattr(cycle, key, value)
-                updated = True
+        updated_kwargs = {k: v for k, v in kwargs.items() if hasattr(cycle, k)}
+        if updated_kwargs:
+            updated_kwargs["updated_at"] = datetime.now(UTC)
+            updated_cycle = cycle.model_copy(update=updated_kwargs)
 
-        if updated:
-            cycle.updated_at = datetime.now(UTC)
+            new_cycles = list(manifest.cycles)
+            new_cycles[cycle_index] = updated_cycle
+
+            updated_manifest = manifest.model_copy(update={"cycles": new_cycles})
+
             commit_msg = f"Update cycle {cycle_id}"
             if "status" in kwargs:
                 commit_msg += f" status to {kwargs['status']}"
             if "jules_session_id" in kwargs:
                 commit_msg += " (Session ID updated)"
 
-            await self.save_manifest(manifest, commit_msg=commit_msg)
+            await self.save_manifest(updated_manifest, commit_msg=commit_msg)
 
     @staticmethod
     async def clear_session() -> None:

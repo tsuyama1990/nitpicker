@@ -9,7 +9,7 @@ from typer.testing import CliRunner
 runner = CliRunner()
 
 
-@pytest.fixture
+@pytest.fixture()
 def mock_dependencies() -> Iterator[None]:
     with (
         patch("ac_cdd_core.cli.utils.check_api_key", return_value=True),

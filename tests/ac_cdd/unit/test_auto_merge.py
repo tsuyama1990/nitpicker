@@ -7,7 +7,7 @@ from ac_cdd_core.domain_models import ProjectManifest
 from ac_cdd_core.services.workflow import WorkflowService
 
 
-@pytest.fixture
+@pytest.fixture()
 def workflow() -> WorkflowService:
     with (
         patch("ac_cdd_core.services.workflow.ServiceContainer"),
@@ -16,7 +16,7 @@ def workflow() -> WorkflowService:
         return WorkflowService()
 
 
-@pytest.mark.asyncio
+@pytest.mark.asyncio()
 async def test_finalize_creates_final_pr(workflow: WorkflowService) -> None:
     """finalize_session calls create_final_pr with integration branch from manifest."""
     manifest = ProjectManifest(
@@ -48,7 +48,7 @@ async def test_finalize_creates_final_pr(workflow: WorkflowService) -> None:
         assert "p1" in call_kwargs["title"]
 
 
-@pytest.mark.asyncio
+@pytest.mark.asyncio()
 async def test_finalize_exits_when_no_session(workflow: WorkflowService) -> None:
     """finalize_session calls sys.exit if no manifest found."""
     import sys
@@ -67,7 +67,7 @@ async def test_finalize_exits_when_no_session(workflow: WorkflowService) -> None
         mock_exit.assert_called_once_with(1)
 
 
-@pytest.mark.asyncio
+@pytest.mark.asyncio()
 async def test_finalize_merge_failure_is_handled(workflow: WorkflowService) -> None:
     """finalize_session handles create_final_pr failure gracefully (exits)."""
     import sys

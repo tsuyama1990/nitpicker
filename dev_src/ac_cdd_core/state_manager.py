@@ -70,8 +70,8 @@ class StateManager:
             # Ensure directory exists
             self.STATE_FILE.parent.mkdir(parents=True, exist_ok=True)
 
-            # Update timestamp
-            manifest.last_updated = datetime.now(UTC)
+            # Use pure function updates
+            manifest = manifest.model_copy(update={"last_updated": datetime.now(UTC)})
 
             # Write to file
             self.STATE_FILE.write_text(manifest.model_dump_json(indent=2))
@@ -136,7 +136,7 @@ class StateManager:
 
     def update_cycle_state(self, cycle_id: str, **kwargs: Any) -> None:
         """
-        Update specific fields of a cycle and save immediately.
+        Update specific fields of a cycle and save immediately using pure functions.
 
         Args:
             cycle_id: Cycle identifier.
@@ -154,30 +154,41 @@ class StateManager:
             raise SessionValidationError(msg)
 
         normalized_id = self._normalize_id(cycle_id)
-        cycle = next(
-            (c for c in manifest.cycles if c.id in (cycle_id, normalized_id)),
-            None,
-        )
+
+        cycle_index = -1
+        cycle = None
+        for i, c in enumerate(manifest.cycles):
+            if c.id in (cycle_id, normalized_id):
+                cycle_index = i
+                cycle = c
+                break
+
         if not cycle:
             msg = f"Cycle {cycle_id} not found in manifest."
             raise SessionValidationError(msg)
 
-        # Update fields
-        for key, value in kwargs.items():
-            if hasattr(cycle, key):
-                setattr(cycle, key, value)
+        # Create updated cycle using pure function (model_copy)
+        updated_kwargs = {k: v for k, v in kwargs.items() if hasattr(cycle, k)}
+        updated_kwargs["updated_at"] = datetime.now(UTC)
+        updated_cycle = cycle.model_copy(update=updated_kwargs)
 
-        # Update timestamp
-        cycle.updated_at = datetime.now(UTC)
+        # Create new cycles list
+        new_cycles = list(manifest.cycles)
+        new_cycles[cycle_index] = updated_cycle
+
+        # Create updated manifest
+        updated_manifest = manifest.model_copy(
+            update={"cycles": new_cycles, "last_updated": datetime.now(UTC)}
+        )
 
         # Save
-        self.save_manifest(manifest)
+        self.save_manifest(updated_manifest)
 
         logger.info(f"Updated cycle {cycle_id}: {kwargs}")
 
     def update_project_state(self, **kwargs: Any) -> None:
         """
-        Update root-level fields of the project manifest and save immediately.
+        Update root-level fields of the project manifest and save immediately using pure functions.
 
         Args:
             **kwargs: Fields to update (e.g., qa_session_id="...").
@@ -190,17 +201,12 @@ class StateManager:
             msg = "No active project manifest found."
             raise SessionValidationError(msg)
 
-        # Update fields
-        for key, value in kwargs.items():
-            if hasattr(manifest, key):
-                setattr(manifest, key, value)
-            else:
-                logger.warning(f"Attempted to update unknown manifest field: {key}")
-
-        # Update timestamp
-        manifest.last_updated = datetime.now(UTC)
+        # Create updated manifest using pure function (model_copy)
+        updated_kwargs = {k: v for k, v in kwargs.items() if hasattr(manifest, k)}
+        updated_kwargs["last_updated"] = datetime.now(UTC)
+        updated_manifest = manifest.model_copy(update=updated_kwargs)
 
         # Save
-        self.save_manifest(manifest)
+        self.save_manifest(updated_manifest)
 
         logger.info(f"Updated project state: {kwargs}")

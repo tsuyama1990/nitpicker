@@ -9,7 +9,7 @@ from ac_cdd_core.domain_models import (
 from ac_cdd_core.utils import logger
 from pydantic_ai import Agent, RunContext
 from pydantic_ai.models import Model
-from pydantic_ai.models.openai import OpenAIChatModel
+from pydantic_ai.models.openai import OpenAIModel as OpenAIChatModel
 
 
 def _load_file_content(filepath: str) -> str:

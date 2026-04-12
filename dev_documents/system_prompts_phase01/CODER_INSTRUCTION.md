@@ -87,7 +87,7 @@ Your goal is to implement and **VERIFY** the features for **CYCLE {{cycle_id}}**
 - **Strict Adherence**: Follow the **Section 4: Implementation Approach** in `SPEC.md`.
 - Connect the Pydantic models to the processing logic.
 - Ensure all functions have Type Hints matching your Schemas.
-- If the schemas and tests are not met and reasonable, fix them. Stop implementations first and 
+- If the schemas and tests are not met and reasonable, fix them. Stop implementations first and
 
 ### 4. Phase 4: Iterative Code Review (Jules Code Review)
 **Before finalizing your code, you MUST perform a self-review loop consisting of at least 5 distinct iterations.**
