@@ -87,11 +87,11 @@ class CoderUseCase:
                 f"[bold green]Starting {phase_label} Session for Cycle {cycle_id} "
                 f"(Iteration {iteration})...[/bold green]"
             )
-            instruction = self._build_instruction(
-                state.cycle_id, current_phase, state, cycle_manifest
+            instruction = await asyncio.to_thread(
+                self._build_instruction, cycle_id, current_phase, state, cycle_manifest
             )
-            target_files = settings.get_target_files()
-            context_files = settings.get_context_files()
+            target_files = await asyncio.to_thread(settings.get_target_files)
+            context_files = await asyncio.to_thread(settings.get_context_files)
 
             try:
                 timestamp = datetime.now(UTC).strftime("%Y%m%d-%H%M")
@@ -184,9 +184,11 @@ class CoderUseCase:
         )
         # For Post-Audit Refactor, we send the new instruction as a message
         if state.status == FlowStatus.POST_AUDIT_REFACTOR:
+            instruction = await asyncio.to_thread(
+                self._build_instruction, state.cycle_id, None, state, cycle_manifest
+            )
             return await self._send_audit_feedback_to_session(
-                cycle_manifest.jules_session_id,
-                self._build_instruction(state.cycle_id, None, state, cycle_manifest),
+                cycle_manifest.jules_session_id, instruction
             )
 
         return await self._send_audit_feedback_to_session(
@@ -244,7 +246,8 @@ class CoderUseCase:
             "Invoking Coder Critic for self-reflection before Auditor review...[/bold cyan]"
         )
         try:
-            critic_instruction = settings.get_template("CODER_CRITIC_INSTRUCTION.md").read_text()
+            template_path = settings.get_template("CODER_CRITIC_INSTRUCTION.md")
+            critic_instruction = await asyncio.to_thread(template_path.read_text)
             critic_instruction = critic_instruction.replace("{{cycle_id}}", str(cycle_id))
 
             session_url = self.jules._get_session_url(jules_session_name)
@@ -269,7 +272,8 @@ class CoderUseCase:
             f"[bold yellow]Sending Audit Feedback to existing Jules session: {session_id}[/bold yellow]"
         )
         try:
-            feedback_template = settings.get_template("AUDIT_FEEDBACK_MESSAGE.md").read_text()
+            template_path = settings.get_template("AUDIT_FEEDBACK_MESSAGE.md")
+            feedback_template = await asyncio.to_thread(template_path.read_text)
             feedback_msg = feedback_template.replace("{{feedback}}", feedback)
             await self.jules._send_message(self.jules._get_session_url(session_id), feedback_msg)
 

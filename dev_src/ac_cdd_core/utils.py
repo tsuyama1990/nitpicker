@@ -21,6 +21,46 @@ logging.basicConfig(
 logger = logging.getLogger("AC-CDD")
 
 
+def print_step(message: str) -> None:
+    """Print a step message in bold blue."""
+    console.print(f"[bold blue]{message}[/bold blue]")
+
+
+def print_success(message: str) -> None:
+    """Print a success message in bold green."""
+    console.print(f"[bold green]{message}[/bold green]")
+
+
+def print_warning(message: str) -> None:
+    """Print a warning message in yellow."""
+    console.print(f"[yellow]{message}[/yellow]")
+
+
+def print_error(message: str) -> None:
+    """Print an error message in bold red."""
+    console.print(f"[bold red]{message}[/bold red]")
+
+
+def print_info(message: str) -> None:
+    """Print an info message in cyan."""
+    console.print(f"[cyan]{message}[/cyan]")
+
+
+def print_dim(message: str) -> None:
+    """Print a dimmed message."""
+    console.print(f"[dim]{message}[/dim]")
+
+
+def print_highlight(message: str) -> None:
+    """Print a highlighted message in bold cyan."""
+    console.print(f"[bold cyan]{message}[/bold cyan]")
+
+
+def print_audit(message: str) -> None:
+    """Print an audit message in bold yellow."""
+    console.print(f"[bold yellow]{message}[/bold yellow]")
+
+
 def run_command(
     command: list[str], cwd: str | None = None, env: dict[str, str] | None = None
 ) -> None:
