@@ -5,7 +5,7 @@ from ac_cdd_core.domain_models import FileCreate, FilePatch
 from ac_cdd_core.services.file_ops import FilePatcher
 
 
-@pytest.fixture()
+@pytest.fixture
 def patcher() -> FilePatcher:
     return FilePatcher()
 

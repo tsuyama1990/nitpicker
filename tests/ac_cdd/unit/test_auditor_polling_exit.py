@@ -9,7 +9,7 @@ from ac_cdd_core.state import CycleState
 class TestAuditorPollingExit:
     """Tests for auditor_node polling logic."""
 
-    @pytest.mark.asyncio()
+    @pytest.mark.asyncio
     async def test_auditor_breaks_on_completed_session(self) -> None:
         """Verifies that polling breaks if Jules session is COMPLETED."""
         # Setup mocks
