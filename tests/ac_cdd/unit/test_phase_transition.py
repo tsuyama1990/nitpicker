@@ -11,7 +11,7 @@ from ac_cdd_core.state import CycleState
 class TestPhaseTransition:
     """Validate state reset when transitioning between phases."""
 
-    @pytest.mark.asyncio()
+    @pytest.mark.asyncio
     async def test_refactor_phase_resets_final_fix(self) -> None:
         """Should reset final_fix flag on Refactor Phase transition."""
         # Setup mocks

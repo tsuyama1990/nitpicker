@@ -35,44 +35,44 @@ def mock_settings(monkeypatch: pytest.MonkeyPatch) -> Any:
         yield real_defaults
 
 
-@pytest.fixture()
+@pytest.fixture
 def mock_file_patcher() -> MagicMock:
     return MagicMock()
 
 
-@pytest.fixture()
+@pytest.fixture
 def mock_contract_manager() -> MagicMock:
     return MagicMock()
 
 
-@pytest.fixture()
+@pytest.fixture
 def mock_artifact_manager() -> MagicMock:
     return MagicMock()
 
 
-@pytest.fixture()
+@pytest.fixture
 def mock_presenter() -> MagicMock:
     presenter = MagicMock()
     presenter.review_and_confirm.return_value = True
     return presenter
 
 
-@pytest.fixture()
+@pytest.fixture
 def mock_jules() -> MagicMock:
     return MagicMock()
 
 
-@pytest.fixture()
+@pytest.fixture
 def mock_reviewer() -> MagicMock:
     return MagicMock()
 
 
-@pytest.fixture()
+@pytest.fixture
 def mock_git() -> MagicMock:
     return MagicMock()
 
 
-@pytest.fixture()
+@pytest.fixture
 def mock_services(
     mock_file_patcher: MagicMock,
     mock_contract_manager: MagicMock,
@@ -92,7 +92,7 @@ def mock_services(
     )
 
 
-@pytest.fixture()
+@pytest.fixture
 def mock_agent_result() -> Any:
     def _create_result(output_data: Any) -> MagicMock:
         result = MagicMock()
